@@ -1,52 +1,27 @@
 package com.nudge.meetinganalyzer.controller;
 
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import com.nudge.meetinganalyzer.dto.AiProcessingRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/chat")
 public class ChatController {
 
-    private final ChatClient chatClient;
+    private static final Logger logger = LoggerFactory.getLogger(ChatsController.class);
 
-    @Autowired
-    public ChatController(ChatClient.Builder clientBuilder) {
-        this.chatClient = clientBuilder.build();
+    private final KafkaTemplate<String, AiProcessingRequest> kafkaTemplate;
+
+    public ChatController(KafkaTemplate<String, AiProcessingRequest> kafkaTemplate) {
+        this.kafkaTemplate = kafkaTemplate;
     }
 
-//    @GetMapping("/chat/gemini")
-//    public String chatGemini(@RequestParam String message) {
-//        return chatClient.prompt(message).call().content();
-//    }
-
-    @GetMapping("/chat/llama")
-    public String chatLlama(@RequestParam String message) {
-        return chatClient.prompt(message).call().content();
+    @PostMapping("/send")
+    public String sendMessage(@RequestBody AiProcessingRequest request) {
+        logger.info("sending message to meeting_analyzer_topic");
+        kafkaTemplate.send("meeting_analyzer_topic", request);
+        return "Message sent to meeting_analyzer_topic";
     }
-
-
-//    private final ChatClient geminiChatClient;
-//    private final ChatClient ollamaChatClient;
-//
-//    @Autowired
-//    public ChatController(@Qualifier("geminiChatClient") ChatClient geminiChatClient, @Qualifier("ollamaChatClient") ChatClient ollamaChatClient) {
-//        this.geminiChatClient = geminiChatClient;
-//        this.ollamaChatClient = ollamaChatClient;
-//    }
-//
-//
-//    @GetMapping("ollama/chat")
-//    public String ollamaChat(@RequestParam String message) {
-//        return ollamaChatClient.prompt(message).call().content();
-//    }
-//
-//    @GetMapping("gemini/chat")
-//    public String geminiChat(@RequestParam String message) {
-//        return geminiChatClient.prompt(message).call().content();
-//    }
 }
